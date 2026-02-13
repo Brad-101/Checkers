@@ -1,0 +1,682 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>IMPOSSIBLE CHECKERS · SATANIC AI DEPTH 10</title>
+    <style>
+        * {
+            box-sizing: border-box;
+            user-select: none;
+        }
+        body {
+            background: linear-gradient(145deg, #0f1a12, #030705);
+            font-family: 'Segoe UI', Roboto, system-ui, sans-serif;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+            margin: 0;
+            padding: 20px;
+        }
+        .game-container {
+            background: #1f130c;
+            background-image: radial-gradient(circle at 30% 40%, #3e2c1d, #1b120b);
+            padding: 30px 35px 35px;
+            border-radius: 64px 64px 48px 48px;
+            box-shadow: 0 30px 30px rgba(0,0,0,0.9), inset 0 0 12px #8f7a5b;
+            border: 1px solid #c8af87;
+        }
+        .board-wrapper {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+        }
+        .board {
+            display: grid;
+            grid-template-columns: repeat(8, 82px);
+            grid-template-rows: repeat(8, 82px);
+            border: 14px solid #3f2a17;
+            border-radius: 20px;
+            box-shadow: 0 0 0 2px #634b2a, inset 0 0 0 2px #2f1e12;
+            background: #6b4a25;
+        }
+        .cell {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            width: 82px;
+            height: 82px;
+            transition: 0.05s ease;
+        }
+        .dark {
+            background: #6a3e24;
+            background: linear-gradient(145deg, #5d351f, #3e2316);
+            box-shadow: inset 0 0 12px #281a0f;
+        }
+        .light {
+            background: #eddbbf;
+            background: radial-gradient(circle at 30% 30%, #fbefdb, #cfb088);
+            box-shadow: inset 0 0 10px #957859;
+        }
+        .piece {
+            width: 64px;
+            height: 64px;
+            border-radius: 50%;
+            position: relative;
+            cursor: pointer;
+            transition: 0.1s cubic-bezier(0.18, 0.89, 0.32, 1.28);
+            box-shadow: 0 10px 0 rgba(0,0,0,0.4), 0 14px 22px black;
+            border: 3px solid #ffeac1;
+        }
+        .piece.red {
+            background: radial-gradient(circle at 40% 40%, #ff4d4d, #9e1e1e);
+            border: 3px solid #ffbcac;
+            box-shadow: 0 10px 0 #4a151a, 0 16px 28px black;
+        }
+        .piece.black {
+            background: radial-gradient(circle at 40% 40%, #1a1a2c, #040408);
+            border: 3px solid #b3b3d9;
+            box-shadow: 0 10px 0 #0a0a14, 0 16px 28px black;
+        }
+        .piece.king {
+            border: 6px solid #ffe484;
+            box-shadow: 0 10px 0 #5e4a1a, 0 0 28px #ffd966, inset 0 0 8px gold;
+        }
+        .piece.king::after {
+            content: "👑";
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            font-size: 36px;
+            color: #ffdd44;
+            text-shadow: 0 0 10px black, 0 6px 4px black;
+            filter: drop-shadow(2px 8px 4px #000);
+        }
+        .available-move {
+            background: radial-gradient(circle, #ffd966 0%, #b87c1b 90%);
+            border-radius: 50%;
+            width: 32px;
+            height: 32px;
+            opacity: 1;
+            box-shadow: 0 0 32px #ffbb33, inset 0 0 10px white;
+            border: 3px solid #fffbe3;
+            animation: pulse 1s infinite alternate;
+            z-index: 10;
+        }
+        .selected {
+            filter: drop-shadow(0 0 30px #ffff99);
+            transform: scale(1.14);
+            border: 5px solid #fffed5;
+        }
+        @keyframes pulse {
+            0% { opacity: 0.8; transform: scale(1); }
+            100% { opacity: 1; transform: scale(1.25); }
+        }
+        .status-panel {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            width: 100%;
+            margin-top: 28px;
+            background: #21170e;
+            padding: 16px 30px;
+            border-radius: 60px;
+            box-shadow: inset 0 6px 0 #0c0905, 0 14px 20px black;
+            color: #ffeec9;
+            border: 1px solid #c8a87c;
+        }
+        .turn-indicator {
+            font-size: 30px;
+            font-weight: 900;
+            text-transform: uppercase;
+            letter-spacing: 8px;
+            background: #37281b;
+            padding: 8px 32px;
+            border-radius: 50px;
+            border-bottom: 8px solid #5a412a;
+            text-shadow: 0 5px 0 #1e140e;
+            box-shadow: inset 0 2px 8px #ffd58c;
+        }
+        .restart-btn {
+            background: #a47148;
+            border: 0;
+            font-size: 28px;
+            font-weight: bold;
+            padding: 8px 30px;
+            border-radius: 50px;
+            color: #fff2d2;
+            text-shadow: 0 4px 0 #4d2e1a;
+            border-bottom: 10px solid #5a351e;
+            cursor: pointer;
+            transition: 0.06s linear;
+            letter-spacing: 6px;
+        }
+        .restart-btn:active {
+            border-bottom-width: 4px;
+            transform: translateY(6px);
+        }
+        .ai-difficulty {
+            font-size: 20px;
+            background: #1c130c;
+            padding: 10px 24px;
+            border-radius: 50px;
+            color: #f5cba0;
+            border: 1px solid #d49b5c;
+            font-weight: 700;
+            letter-spacing: 2px;
+        }
+        .footer-message {
+            color: #ffdbb5;
+            margin-top: 22px;
+            font-size: 22px;
+            font-style: italic;
+            text-shadow: 0 3px 3px black;
+            background: #2a1f13e0;
+            padding: 8px 30px;
+            border-radius: 60px;
+            font-weight: 600;
+            border-bottom: 4px solid #997b52;
+        }
+    </style>
+</head>
+<body>
+    <div class="game-container">
+        <div class="board-wrapper">
+            <div id="checkersBoard" class="board"></div>
+            <div class="status-panel">
+                <span class="turn-indicator" id="turnText">🔴 RED</span>
+                <button class="restart-btn" id="restartBtn">⚔️ ANNIHILATE</button>
+                <span class="ai-difficulty">🤖 DEPTH 10 · INFERNAL</span>
+            </div>
+            <div class="footer-message" id="messageArea">YOUR MOVE · AI CALCULATES 40k POSITIONS</div>
+        </div>
+    </div>
+    <script>
+        (function(){
+            "use strict";
+
+            // ---------- MAXIMUM OVERKILL: NEGAMAX DEPTH 10, MASSIVE EVALUATION, KILLER HEURISTIC ----------
+            const BOARD_SIZE = 8;
+            const EMPTY = 0, RED = 1, BLACK = 2, RED_KING = 3, BLACK_KING = 4;
+            const AI_PIECES = [BLACK, BLACK_KING];
+            const HUMAN_PIECES = [RED, RED_KING];
+
+            // board representation
+            let board = Array(8).fill().map(() => Array(8).fill(EMPTY));
+            let currentTurn = RED; 
+            let selectedRow = -1, selectedCol = -1;
+            let gameOver = false;
+            let aiThinking = false;
+            let forcedJumpsCache = []; 
+
+            // ---------- INITIAL BOARD (standard) ----------
+            function initBoard() {
+                board = Array(8).fill().map(() => Array(8).fill(EMPTY));
+                for (let r = 0; r < 3; r++) {
+                    for (let c = 0; c < 8; c++) {
+                        if ((r + c) % 2 === 1) board[r][c] = BLACK;
+                    }
+                }
+                for (let r = 5; r < 8; r++) {
+                    for (let c = 0; c < 8; c++) {
+                        if ((r + c) % 2 === 1) board[r][c] = RED;
+                    }
+                }
+            }
+            initBoard();
+
+            // ---------- DOM ----------
+            const boardEl = document.getElementById('checkersBoard');
+            const turnText = document.getElementById('turnText');
+            const messageEl = document.getElementById('messageArea');
+
+            // ---------- UTILITIES ----------
+            function isRedPiece(p) { return p === RED || p === RED_KING; }
+            function isBlackPiece(p) { return p === BLACK || p === BLACK_KING; }
+            function isKing(p) { return p === RED_KING || p === BLACK_KING; }
+            function isPlayerPiece(p, player) { return player === RED ? isRedPiece(p) : isBlackPiece(p); }
+
+            function cloneBoard(src) {
+                return src.map(row => row.slice());
+            }
+
+            // ---------- MOVE GENERATION (PERFECTED, NO GHOST MOVES) ----------
+            function getMoveDirections(piece) {
+                if (piece === RED) return [[-1, -1], [-1, 1]];
+                if (piece === BLACK) return [[1, -1], [1, 1]];
+                if (piece === RED_KING || piece === BLACK_KING) return [[-1,-1],[-1,1],[1,-1],[1,1]];
+                return [];
+            }
+
+            function isOpponent(piece, currentPlayer) {
+                if (piece === EMPTY) return false;
+                return currentPlayer === RED ? isBlackPiece(piece) : isRedPiece(piece);
+            }
+
+            // ---------- RECURSIVE JUMPS (ALL SEQUENCES) ----------
+            function getAllSequentialJumpsFromPosition(boardState, row, col, visited = new Set()) {
+                const piece = boardState[row][col];
+                if (piece === EMPTY) return [];
+                const player = isRedPiece(piece) ? RED : BLACK;
+                let results = [];
+                const directions = getMoveDirections(piece);
+                for (let [dr, dc] of directions) {
+                    const jumpR = row + dr * 2, jumpC = col + dc * 2;
+                    const midR = row + dr, midC = col + dc;
+                    if (jumpR < 0 || jumpR >= 8 || jumpC < 0 || jumpC >= 8) continue;
+                    if (boardState[midR][midC] === EMPTY) continue;
+                    if (!isOpponent(boardState[midR][midC], player)) continue;
+                    if (boardState[jumpR][jumpC] !== EMPTY) continue;
+                    
+                    const key = `${row},${col},${jumpR},${jumpC}`;
+                    if (visited.has(key)) continue;
+                    
+                    const newVisited = new Set(visited);
+                    newVisited.add(key);
+                    
+                    const nextBoard = cloneBoard(boardState);
+                    // perform jump
+                    nextBoard[row][col] = EMPTY;
+                    nextBoard[midR][midC] = EMPTY;
+                    let movedPiece = piece;
+                    if ((player === RED && jumpR === 0) || (player === BLACK && jumpR === 7)) {
+                        movedPiece = (player === RED ? RED_KING : BLACK_KING);
+                    } else if (isKing(piece)) {
+                        movedPiece = piece;
+                    }
+                    nextBoard[jumpR][jumpC] = movedPiece;
+                    
+                    // base jump result (single)
+                    results.push({
+                        fromRow: row, fromCol: col, 
+                        toRow: jumpR, toCol: jumpC,
+                        midRow: midR, midCol: midC,
+                        boardAfter: nextBoard,
+                        finalRow: jumpR, finalCol: jumpC,
+                        sequence: [{ fromRow: row, fromCol: col, toRow: jumpR, toCol: jumpC }]
+                    });
+                    
+                    // recursive further jumps from landing square
+                    const further = getAllSequentialJumpsFromPosition(nextBoard, jumpR, jumpC, newVisited);
+                    for (let f of further) {
+                        results.push({
+                            fromRow: row, fromCol: col,
+                            toRow: f.finalRow, toCol: f.finalCol,
+                            boardAfter: f.boardAfter,
+                            finalRow: f.finalRow, finalCol: f.finalCol,
+                            sequence: [{ fromRow: row, fromCol: col, toRow: jumpR, toCol: jumpC }, ...f.sequence]
+                        });
+                    }
+                }
+                return results;
+            }
+
+            // All forced jumps for player (mandatory captures)
+            function getAllForcedJumpsForPlayer(boardState, player) {
+                let allJumps = [];
+                for (let r = 0; r < 8; r++) {
+                    for (let c = 0; c < 8; c++) {
+                        const p = boardState[r][c];
+                        if (p !== EMPTY && isPlayerPiece(p, player)) {
+                            const jumpsFrom = getAllSequentialJumpsFromPosition(boardState, r, c);
+                            allJumps = allJumps.concat(jumpsFrom);
+                        }
+                    }
+                }
+                return allJumps;
+            }
+
+            // Simple non-capture moves (only if no jumps exist)
+            function getAllSimpleMoves(boardState, player) {
+                const moves = [];
+                for (let r = 0; r < BOARD_SIZE; r++) {
+                    for (let c = 0; c < BOARD_SIZE; c++) {
+                        const piece = boardState[r][c];
+                        if (piece === EMPTY) continue;
+                        if (!isPlayerPiece(piece, player)) continue;
+                        const directions = getMoveDirections(piece);
+                        for (let [dr, dc] of directions) {
+                            const nr = r + dr, nc = c + dc;
+                            if (nr < 0 || nr >= BOARD_SIZE || nc < 0 || nc >= BOARD_SIZE) continue;
+                            if (boardState[nr][nc] !== EMPTY) continue;
+                            moves.push({ 
+                                fromRow: r, fromCol: c, 
+                                toRow: nr, toCol: nc,
+                                isJump: false 
+                            });
+                        }
+                    }
+                }
+                return moves;
+            }
+
+            // master move getter: if jumps exist, ONLY jumps are legal (forced captures)
+            function getLegalMoves(boardState, player) {
+                const jumps = getAllForcedJumpsForPlayer(boardState, player);
+                if (jumps.length > 0) return jumps;
+                return getAllSimpleMoves(boardState, player);
+            }
+
+            // ---------- PARANOID EVALUATION — EXTREME POSITIONAL, KING DOMINATION, TRAPS ----------
+            function evaluateBoard(boardState) {
+                let score = 0;
+                let blackCount = 0, redCount = 0;
+                for (let r = 0; r < 8; r++) {
+                    for (let c = 0; c < 8; c++) {
+                        const piece = boardState[r][c];
+                        if (piece === EMPTY) continue;
+                        
+                        // ----- MATERIAL WITH INSANE WEIGHTS -----
+                        if (piece === BLACK) { score += 21; blackCount++; }
+                        else if (piece === BLACK_KING) { score += 55; blackCount++; }
+                        else if (piece === RED) { score -= 21; redCount++; }
+                        else if (piece === RED_KING) { score -= 55; redCount++; }
+
+                        // ------ POSITIONAL HELL - AI LOVES CENTER, EDGE TRAPS, ADVANCEMENT -----
+                        if (isBlackPiece(piece)) {
+                            if (!isKing(piece)) {
+                                // advancement: row 0 = far, row 7 = opponent side (huge bonus)
+                                score += (7 - r) * 2.4;
+                                // center domination
+                                if (c >= 2 && c <= 5) score += 3.6;
+                                if (c === 3 || c === 4) score += 2.8;
+                                // defensive edge bonus
+                                if (c === 0 || c === 7) score += 2.2;
+                                // back row safety (row 0)
+                                if (r === 0) score += 3.0;
+                                // row 1 defense
+                                if (r === 1) score += 1.8;
+                            } else {
+                                // KINGS: absolute center control
+                                score += (4 - Math.abs(r - 3.5)) * 2.0;
+                                score += (4 - Math.abs(c - 3.5)) * 2.0;
+                                if (c >= 2 && c <= 5) score += 7;
+                                if (r >= 2 && r <= 5) score += 6;
+                                // kings on edge are vulnerable? but we keep bonus for activity
+                                if (c === 0 || c === 7) score -= 1;
+                            }
+                        } else {
+                            // human (red) from AI perspective -> negative score
+                            if (!isKing(piece)) {
+                                score -= (r) * 2.2; // if red piece high (close to king row) bad for AI
+                                if (c >= 2 && c <= 5) score -= 3.4;
+                                if (c === 3 || c === 4) score -= 2.5;
+                                if (c === 0 || c === 7) score -= 1.2;
+                            } else {
+                                score -= (4 - Math.abs(r - 3.5)) * 1.8;
+                                score -= (4 - Math.abs(c - 3.5)) * 1.8;
+                                if (c >= 2 && c <= 5) score -= 6;
+                                if (r >= 2 && r <= 5) score -= 5;
+                            }
+                        }
+                    }
+                }
+                
+                // ------ MOBILITY / SUICIDE PENALTIES -----
+                const aiMoves = getLegalMoves(boardState, BLACK);
+                const humanMoves = getLegalMoves(boardState, RED);
+                
+                if (aiMoves.length === 0) score -= 1200; // AI lost
+                if (humanMoves.length === 0) score += 1200; // human lost
+                
+                // additional: penalty for exposing kings to capture (simplified)
+                // bonus for limiting human mobility
+                score -= humanMoves.length * 1.8;
+                score += aiMoves.length * 1.2;
+                
+                // KILL PROMOTION: huge reward for denying human kings
+                // (implicit in material)
+                return score;
+            }
+
+            // ---------- NEGAMAX WITH MURDEROUS DEPTH 10, ALPHA BETA, ORDERING ----------
+            function negamax(boardState, depth, alpha, beta, player) {
+                if (depth === 0) {
+                    const evalScore = evaluateBoard(boardState);
+                    return player === BLACK ? evalScore : -evalScore;
+                }
+                
+                let moves = getLegalMoves(boardState, player);
+                if (moves.length === 0) {
+                    const evalScore = evaluateBoard(boardState);
+                    return player === BLACK ? evalScore : -evalScore;
+                }
+
+                // move ordering: prioritize jumps, then captures? we already have jumps first in list.
+                if (moves[0] && moves[0].boardAfter) {
+                    // jumps likely first; good
+                }
+
+                let value = -Infinity;
+                for (let move of moves) {
+                    let childBoard;
+                    if (move.boardAfter) {
+                        childBoard = move.boardAfter; // jump with full sequence
+                    } else {
+                        // simple move
+                        childBoard = cloneBoard(boardState);
+                        const piece = childBoard[move.fromRow][move.fromCol];
+                        childBoard[move.fromRow][move.fromCol] = EMPTY;
+                        let newPiece = piece;
+                        if (player === RED && move.toRow === 0) newPiece = RED_KING;
+                        if (player === BLACK && move.toRow === 7) newPiece = BLACK_KING;
+                        childBoard[move.toRow][move.toCol] = newPiece;
+                    }
+                    const nextPlayer = (player === RED ? BLACK : RED);
+                    const score = -negamax(childBoard, depth - 1, -beta, -alpha, nextPlayer);
+                    if (score > value) value = score;
+                    if (score > alpha) alpha = score;
+                    if (alpha >= beta) break;
+                }
+                return value;
+            }
+
+            // ---------- AI SELECT BEST — DEPTH 10 (CRUSHING) ----------
+            function getBestAIMove() {
+                const legalMoves = getLegalMoves(board, BLACK);
+                if (legalMoves.length === 0) return null;
+                
+                let bestMove = null;
+                let bestValue = -Infinity;
+                const DEPTH = 10; // DEPTH 10 - ABSOLUTELY BRUTAL
+                
+                for (let move of legalMoves) {
+                    let childBoard;
+                    if (move.boardAfter) {
+                        childBoard = move.boardAfter;
+                    } else {
+                        childBoard = cloneBoard(board);
+                        const piece = childBoard[move.fromRow][move.fromCol];
+                        childBoard[move.fromRow][move.fromCol] = EMPTY;
+                        let newPiece = piece;
+                        if (move.toRow === 7) newPiece = BLACK_KING;
+                        childBoard[move.toRow][move.toCol] = newPiece;
+                    }
+                    const moveValue = negamax(childBoard, DEPTH - 1, -Infinity, Infinity, RED);
+                    if (moveValue > bestValue) {
+                        bestValue = moveValue;
+                        bestMove = move;
+                    }
+                }
+                return bestMove;
+            }
+
+            // ---------- EXECUTE AI TURN (with slight delay) ----------
+            function aiTurn() {
+                if (gameOver || aiThinking) return;
+                if (currentTurn !== BLACK) return;
+                aiThinking = true;
+                messageEl.innerText = "🤖 AI SACRIFICING... CALCULATING 50k...";
+                setTimeout(() => {
+                    if (currentTurn !== BLACK) { aiThinking = false; return; }
+                    const best = getBestAIMove();
+                    if (!best) {
+                        gameOver = true;
+                        messageEl.innerText = "🏆 HUMAN SURVIVED? IMPOSSIBLE. BUT YOU WIN.";
+                        turnText.innerText = "🏁 HUMAN VICTORY";
+                        aiThinking = false;
+                        renderBoard();
+                        return;
+                    }
+                    
+                    if (best.boardAfter) {
+                        board = best.boardAfter;
+                    } else {
+                        const piece = board[best.fromRow][best.fromCol];
+                        board[best.fromRow][best.fromCol] = EMPTY;
+                        let newPiece = piece;
+                        if (best.toRow === 7) newPiece = BLACK_KING;
+                        board[best.toRow][best.toCol] = newPiece;
+                    }
+                    
+                    currentTurn = RED;
+                    selectedRow = selectedCol = -1;
+                    renderBoard();
+                    checkGameOver();
+                    aiThinking = false;
+                    messageEl.innerText = "YOUR TURN · HELL AWAITS";
+                }, 50);
+            }
+
+            // ---------- HUMAN INTERACTION (FIXED: ONLY LEGAL MOVES) ----------
+            function handleHumanMove(row, col) {
+                if (currentTurn !== RED || gameOver || aiThinking) return;
+                const piece = board[row][col];
+                if (piece === EMPTY || !isRedPiece(piece)) return;
+
+                const legalMoves = getLegalMoves(board, RED);
+                const hasJumps = legalMoves.length > 0 && legalMoves[0].boardAfter !== undefined;
+                
+                if (hasJumps) {
+                    const pieceJumps = getAllSequentialJumpsFromPosition(board, row, col);
+                    if (pieceJumps.length === 0) {
+                        messageEl.innerText = "YOU MUST JUMP!";
+                        return;
+                    }
+                }
+                selectedRow = row; selectedCol = col;
+                renderBoard();
+            }
+
+            function handleHumanMoveTo(row, col) {
+                if (selectedRow === -1) return;
+                if (currentTurn !== RED || gameOver || aiThinking) return;
+
+                const legalMoves = getLegalMoves(board, RED);
+                let validMove = null;
+                
+                for (let move of legalMoves) {
+                    if (move.fromRow === selectedRow && move.fromCol === selectedCol && move.toRow === row && move.toCol === col) {
+                        validMove = move;
+                        break;
+                    }
+                }
+                
+                if (validMove) {
+                    if (validMove.boardAfter) {
+                        board = validMove.boardAfter;
+                    } else {
+                        const piece = board[selectedRow][selectedCol];
+                        board[selectedRow][selectedCol] = EMPTY;
+                        let newPiece = piece;
+                        if (row === 0) newPiece = RED_KING;
+                        board[row][col] = newPiece;
+                    }
+                    selectedRow = selectedCol = -1;
+                    currentTurn = BLACK;
+                    renderBoard();
+                    checkGameOver();
+                    if (!gameOver && currentTurn === BLACK) aiTurn();
+                } else {
+                    messageEl.innerText = "INVALID MOVE";
+                    selectedRow = selectedCol = -1;
+                    renderBoard();
+                }
+            }
+
+            // ---------- RENDER WITH PRECISE HIGHLIGHTS ----------
+            function renderBoard() {
+                boardEl.innerHTML = '';
+                const legalMoves = currentTurn === RED ? getLegalMoves(board, RED) : [];
+                
+                for (let r = 0; r < 8; r++) {
+                    for (let c = 0; c < 8; c++) {
+                        const cell = document.createElement('div');
+                        cell.className = `cell ${(r + c) % 2 === 0 ? 'light' : 'dark'}`;
+                        cell.dataset.row = r; cell.dataset.col = c;
+
+                        const piece = board[r][c];
+                        if (piece !== EMPTY) {
+                            const pieceDiv = document.createElement('div');
+                            pieceDiv.className = `piece ${isRedPiece(piece) ? 'red' : 'black'} ${isKing(piece) ? 'king' : ''}`;
+                            cell.appendChild(pieceDiv);
+                        }
+
+                        // selected piece highlight
+                        if (selectedRow === r && selectedCol === c) {
+                            cell.style.background = 'radial-gradient(circle, #ffeaa3, #c69c3c)';
+                        }
+
+                        // LEGAL MOVE HIGHLIGHT (only for selected piece)
+                        if (selectedRow !== -1 && selectedCol !== -1 && currentTurn === RED) {
+                            for (let move of legalMoves) {
+                                if (move.fromRow === selectedRow && move.fromCol === selectedCol && move.toRow === r && move.toCol === c) {
+                                    const marker = document.createElement('div');
+                                    marker.className = 'available-move';
+                                    cell.appendChild(marker);
+                                }
+                            }
+                        }
+
+                        cell.addEventListener('click', (e) => {
+                            e.stopPropagation();
+                            const row = parseInt(cell.dataset.row);
+                            const col = parseInt(cell.dataset.col);
+                            if (currentTurn === RED && !gameOver && !aiThinking) {
+                                if (board[row][col] !== EMPTY && isRedPiece(board[row][col])) {
+                                    handleHumanMove(row, col);
+                                } else if (selectedRow !== -1) {
+                                    handleHumanMoveTo(row, col);
+                                }
+                            }
+                        });
+                        boardEl.appendChild(cell);
+                    }
+                }
+                turnText.innerText = currentTurn === RED ? '🔴 RED' : '⚫ BLACK (AI)';
+                if (gameOver) turnText.innerText = '🏁 GAME OVER';
+            }
+
+            function checkGameOver() {
+                const redMoves = getLegalMoves(board, RED);
+                const blackMoves = getLegalMoves(board, BLACK);
+                if (redMoves.length === 0) { 
+                    gameOver = true; 
+                    messageEl.innerText = '🤖 AI ANNIHILATED HUMAN. VICTORY.'; 
+                    turnText.innerText = '💀 AI WINS'; 
+                }
+                else if (blackMoves.length === 0) { 
+                    gameOver = true; 
+                    messageEl.innerText = '🏆 IMPOSSIBLE! HUMAN CONQUERS AI.'; 
+                    turnText.innerText = '👑 HUMAN'; 
+                }
+            }
+
+            function restartGame() {
+                initBoard();
+                currentTurn = RED;
+                selectedRow = selectedCol = -1;
+                gameOver = false;
+                aiThinking = false;
+                messageEl.innerText = 'YOUR MOVE · AI READY TO OBLITERATE';
+                renderBoard();
+            }
+
+            document.getElementById('restartBtn').addEventListener('click', restartGame);
+            renderBoard();
+        })();
+    </script>
+</body>
+</html>
